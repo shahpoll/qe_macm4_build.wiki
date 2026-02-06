@@ -1,39 +1,29 @@
 # Environment Notes
 
-## Hardware / OS
+## Baseline
 
-- **Machine**: Mac mini (M4), Apple Silicon.
-- **OS**: macOS 15.3 (Sequoia).
-- **Kernel**: `Darwin 24.3.0`.
-- **Command Line Tools**: `/Library/Developer/CommandLineTools` (16.4).
+- Machine class: Apple Silicon (validated on Mac mini M4)
+- OS baseline: macOS 26
+- QE baseline: 7.5
 
-> These details are captured in `logs/system.txt`.
+## Toolchain (via `Brewfile`)
 
-## Homebrew toolchain
+- `gcc`
+- `open-mpi`
+- `cmake`
+- `veclibfort`
+- `openblas`
+- `python`
+- `tcl-tk@8`
 
-| Package       | Version  | Notes                                  |
-|---------------|----------|----------------------------------------|
-| gcc           | 15.2.0   | Provides `gfortran` 15.2.0             |
-| open-mpi      | 5.0.8    | MPI runtime (Apple Silicon bottle)     |
-| cmake         | 4.1.2    | Required for the CMake/OpenBLAS path   |
-| veclibfort    | 0.4.3    | Accelerate shim for BLAS/LAPACK        |
-| openblas      | 0.3.30   | For experimental CMake builds          |
-| wget          | 1.25.0   | Convenience downloader                 |
-| python        | 3.13.x   | Matplotlib plotting scripts            |
+Install in one step:
 
-> `logs/versions.txt` contains the exact `brew list --versions` output.
+```sh
+brew bundle
+```
 
-## Key macOS considerations
+## Important runtime notes
 
-- **Preprocessor quirk**: CLT 16 defaults to `/usr/bin/cpp`, which breaks preprocessing of `laxlib_*.h`. Always run `./configure … CPP="gcc -E"` or set `export CPP="gcc -E"`.
-- **FoX XML library**: QE 7.4.1 does not vendor `external/fox`. Clone `https://github.com/pietrodelugas/fox` into `artifacts/q-e-qe-7.4.1/external/fox/` (and remove its `.git` folder) before attempting the CMake + OpenBLAS path.
-- **Python placement**: `pip --user` drops executables in `~/Library/Python/3.13/bin`. Add this directory to `PATH` if you want `matplotlib`, `f2py`, or related tools available globally.
-- **GPU status**: Quantum ESPRESSO supports CUDA and ROCm backends only. Apple Metal GPUs (M1–M4) are not supported, so QE runs CPU-only on macOS.
-
-## Cannibalising this setup
-
-1. `git clone https://github.com/shahpoll/qe_macm4_build.git`
-2. `brew install gcc open-mpi cmake veclibfort openblas wget python`
-3. Follow the [workflow recipes](Workflow.md) to rebuild and validate the silicon example.
-
-For older macOS releases (Monterey/Ventura), these extra steps (`CPP="gcc -E"`, cloning FoX) are generally harmless but may not be strictly required.
+- Use `CPP="gcc -E"` in configure builds (handled by bootstrap scripts).
+- QE on Apple Silicon here is CPU-only (no Metal backend).
+- Prefer `OMP_NUM_THREADS=1` unless intentionally benchmarking hybrid MPI/OpenMP.
